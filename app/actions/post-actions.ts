@@ -28,10 +28,16 @@ export async function createPostAction(formData: FormData) {
     if (dbError) throw new Error(`Database Error: ${dbError.message}`);
 
     let postizResponse = null;
+    let mediaResponse: any = null;
 
     // 2. If requested, send to Postiz
     if (publishToSocials && rawChannels.length > 0) {
       try {
+        const imageFile = formData.get('image') as File | null;
+        if (imageFile && imageFile.size > 0) {
+          mediaResponse = await postiz.uploadMedia(imageFile);
+        }
+
         const selectedChannels = rawChannels.map(v => {
           const [id, identifier] = v.split(':');
           return { id, identifier };
@@ -55,7 +61,13 @@ export async function createPostAction(formData: FormData) {
 
             return {
               integration: { id: channel.id },
-              value: [{ content, image: [] }],
+              value: [{ 
+                content, 
+                image: mediaResponse ? [{ 
+                  id: mediaResponse.id,
+                  path: mediaResponse.path
+                }] : [] 
+              }],
               settings,
             };
           }),

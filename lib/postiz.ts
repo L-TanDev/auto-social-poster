@@ -65,6 +65,26 @@ export class PostizService {
 
     return response.json();
   }
+
+  async uploadMedia(file: File | Blob) {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch(`${this.baseUrl}/upload`, {
+      method: 'POST',
+      headers: {
+        'Authorization': this.apiKey,
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(`Failed to upload media to Postiz: ${response.statusText} ${JSON.stringify(errorData)}`);
+    }
+
+    return response.json();
+  }
 }
 
 export const postiz = new PostizService();

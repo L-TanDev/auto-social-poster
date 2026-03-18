@@ -39,6 +39,7 @@ export default function PostForm() {
   const [loadingIntegrations, setLoadingIntegrations] = useState(true);
   const [integrations, setIntegrations] = useState<Integration[]>([]);
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadIntegrations() {
@@ -50,6 +51,19 @@ export default function PostForm() {
     }
     loadIntegrations();
   }, []);
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    } else {
+      setImagePreview(null);
+    }
+  };
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -63,6 +77,7 @@ export default function PostForm() {
     if (response.success) {
       setResult({ success: true, message: 'Post created successfully!' });
       (event.target as HTMLFormElement).reset();
+      setImagePreview(null);
     } else {
       setResult({ success: false, message: response.error || 'Something went wrong.' });
     }
@@ -90,6 +105,56 @@ export default function PostForm() {
             placeholder="What's on your mind?" 
             required 
           ></textarea>
+        </div>
+
+        <div className="input-group">
+          <label>Attachment (Image)</label>
+          <div className="image-upload-wrapper" style={{
+            position: 'relative',
+            border: '2px dashed var(--border)',
+            borderRadius: '16px',
+            padding: '2rem',
+            textAlign: 'center',
+            cursor: 'pointer',
+            overflow: 'hidden',
+            background: 'rgba(255, 255, 255, 0.02)',
+            transition: 'all 0.3s ease'
+          }}>
+            <input 
+              type="file" 
+              id="image" 
+              name="image" 
+              accept="image/*"
+              onChange={handleImageChange}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                opacity: 0,
+                cursor: 'pointer',
+                zIndex: 2
+              }}
+            />
+            {imagePreview ? (
+              <img 
+                src={imagePreview} 
+                alt="Preview" 
+                style={{
+                  maxWidth: '100%',
+                  maxHeight: '300px',
+                  borderRadius: '12px',
+                  boxShadow: '0 8px 16px rgba(0,0,0,0.3)',
+                  display: 'block',
+                  margin: '0 auto'
+                }} 
+              />
+            ) : (
+              <div style={{ color: 'var(--text-muted)' }}>
+                <PlusCircle size={40} style={{ marginBottom: '1rem', opacity: 0.5 }} />
+                <p style={{ fontWeight: 500 }}>Click to upload or drag image here</p>
+                <p style={{ fontSize: '0.75rem' }}>Instagram requires at least one image</p>
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="toggle-group">

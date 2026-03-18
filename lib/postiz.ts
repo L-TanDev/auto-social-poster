@@ -4,9 +4,20 @@ export interface PostizContent {
 }
 
 export interface PostizPostRequest {
-  content: string;
-  scheduleDate?: string; // ISO string
-  integrations?: string[]; // IDs of the integrations (channels)
+  type: 'now' | 'schedule' | 'draft' | 'update';
+  shortLink: boolean;
+  date: string; // ISO string
+  tags: Array<{ value: string; label: string }>;
+  posts: Array<{
+    integration: {
+      id: string;
+    };
+    value: Array<{
+      content: string;
+      image: any[];
+    }>;
+    settings?: any;
+  }>;
 }
 
 export class PostizService {
@@ -27,7 +38,7 @@ export class PostizService {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${this.apiKey}`,
+        'Authorization': this.apiKey,
       },
       body: JSON.stringify(data),
     });
@@ -44,7 +55,7 @@ export class PostizService {
     const response = await fetch(`${this.baseUrl}/integrations`, {
       method: 'GET',
       headers: {
-        'Authorization': `Bearer ${this.apiKey}`,
+        'Authorization': this.apiKey,
       },
     });
 

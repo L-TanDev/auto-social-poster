@@ -24,8 +24,17 @@ type Post = {
 const CHANNEL_ICONS: Record<string, React.ReactNode> = {
   facebook: <Facebook size={14} />,
   twitter: <Twitter size={14} />,
+  x: <Twitter size={14} />,
   linkedin: <Linkedin size={14} />,
   instagram: <Instagram size={14} />,
+};
+
+const FRIENDLY_NAMES: Record<string, string> = {
+  facebook: 'Facebook',
+  twitter: 'X / Twitter',
+  x: 'X / Twitter',
+  linkedin: 'LinkedIn',
+  instagram: 'Instagram',
 };
 
 const STATUS_CONFIG = {
@@ -109,12 +118,17 @@ export default async function PostList() {
 
               {post.social_channels && post.social_channels.length > 0 && (
                 <div className="channel-tags">
-                  {post.social_channels.map((ch) => (
-                    <span key={ch} className="channel-tag">
-                      {CHANNEL_ICONS[ch] ?? null}
-                      {ch}
-                    </span>
-                  ))}
+                  {post.social_channels.map((ch) => {
+                    // Handle the new id:identifier format
+                    const parts = ch.split(':');
+                    const identifier = parts.length > 1 ? parts[1] : parts[0];
+                    return (
+                      <span key={ch} className="channel-tag">
+                        {CHANNEL_ICONS[identifier] ?? null}
+                        {FRIENDLY_NAMES[identifier] || identifier}
+                      </span>
+                    );
+                  })}
                 </div>
               )}
             </div>

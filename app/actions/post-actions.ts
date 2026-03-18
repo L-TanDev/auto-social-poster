@@ -8,7 +8,7 @@ export async function createPostAction(formData: FormData) {
   const title = formData.get('title') as string;
   const content = formData.get('content') as string;
   const publishToSocials = formData.get('publishToSocials') === 'on';
-  const selectedChannels = formData.getAll('channels') as string[];
+  const rawChannels = formData.getAll('channels') as string[];
 
   try {
     // 1. Save to Supabase
@@ -19,7 +19,7 @@ export async function createPostAction(formData: FormData) {
           title,
           content,
           status: publishToSocials ? 'published' : 'draft',
-          social_channels: selectedChannels,
+          social_channels: rawChannels,
         },
       ])
       .select()
@@ -30,18 +30,47 @@ export async function createPostAction(formData: FormData) {
     let postizResponse = null;
 
     // 2. If requested, send to Postiz
-    if (publishToSocials && selectedChannels.length > 0) {
+    if (publishToSocials && rawChannels.length > 0) {
       try {
-        postizResponse = await postiz.createPost({
-          content: content, // Typically Postiz uses content for the post body
-          integrations: selectedChannels,
+        const selectedChannels = rawChannels.map(v => {
+          const [id, identifier] = v.split(':');
+          return { id, identifier };
         });
 
-        // 3. Update post with Postiz ID
-        await supabaseAdmin
-          .from('posts')
-          .update({ postiz_id: postizResponse.id })
-          .eq('id', post.id);
+        const payload = {
+          type: 'now' as const,
+          shortLink: false,
+          date: new Date().toISOString(),
+          tags: [],
+          posts: selectedChannels.map(channel => {
+            // Map identifiers to standard Postiz provider types
+            let providerType = channel.identifier;
+            if (providerType === 'twitter') providerType = 'x';
+            
+            // Build settings object
+            const settings: any = { __type: providerType };
+            if (providerType.includes('instagram')) {
+              settings.post_type = 'post';
+            }
+
+            return {
+              integration: { id: channel.id },
+              value: [{ content, image: [] }],
+              settings,
+            };
+          }),
+        };
+
+        console.log('Postiz Payload:', JSON.stringify(payload, null, 2));
+        postizResponse = await postiz.createPost(payload);
+
+        // 3. Update post with Postiz ID (taking the first one)
+        if (postizResponse && postizResponse.length > 0) {
+          await supabaseAdmin
+            .from('posts')
+            .update({ postiz_id: postizResponse[0].postId })
+            .eq('id', post.id);
+        }
           
       } catch (postizError: any) {
         console.error('Postiz Error:', postizError);

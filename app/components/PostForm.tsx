@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { createPostAction } from '../actions/post-actions';
+import { getIntegrationsAction } from '../actions/integration-actions';
 import { 
   Send, 
   Facebook, 
@@ -11,19 +12,44 @@ import {
   CheckCircle2, 
   AlertCircle,
   Loader2,
-  Globe
+  Globe,
+  PlusCircle
 } from 'lucide-react';
 
-const CHANNELS = [
-  { id: 'facebook', name: 'Facebook', icon: <Facebook size={20} /> },
-  { id: 'twitter', name: 'X / Twitter', icon: <Twitter size={20} /> },
-  { id: 'linkedin', name: 'LinkedIn', icon: <Linkedin size={20} /> },
-  { id: 'instagram', name: 'Instagram', icon: <Instagram size={20} /> },
-];
+interface Integration {
+  id: string;
+  name: string;
+  identifier: string;
+  picture?: string;
+}
+
+const getIcon = (identifier: string) => {
+  switch (identifier) {
+    case 'facebook': return <Facebook size={20} />;
+    case 'twitter': return <Twitter size={20} />;
+    case 'x': return <Twitter size={20} />;
+    case 'linkedin': return <Linkedin size={20} />;
+    case 'instagram': return <Instagram size={20} />;
+    default: return <Globe size={20} />;
+  }
+};
 
 export default function PostForm() {
   const [loading, setLoading] = useState(false);
+  const [loadingIntegrations, setLoadingIntegrations] = useState(true);
+  const [integrations, setIntegrations] = useState<Integration[]>([]);
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
+
+  useEffect(() => {
+    async function loadIntegrations() {
+      const response = await getIntegrationsAction();
+      if (response.success && response.integrations) {
+        setIntegrations(response.integrations);
+      }
+      setLoadingIntegrations(false);
+    }
+    loadIntegrations();
+  }, []);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -79,20 +105,49 @@ export default function PostForm() {
 
         <div className="input-group">
           <label>Select Channels</label>
-          <div className="channel-grid">
-            {CHANNELS.map((channel) => (
-              <label key={channel.id} className="channel-option">
-                <input type="checkbox" name="channels" value={channel.id} defaultChecked />
-                <div className="channel-box">
-                  <div className="channel-icon">{channel.icon}</div>
-                  <span style={{ fontSize: '0.875rem', fontWeight: 500 }}>{channel.name}</span>
-                </div>
-              </label>
-            ))}
-          </div>
+          {loadingIntegrations ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-muted)' }}>
+              <Loader2 className="animate-spin" size={16} />
+              <span>Loading channels...</span>
+            </div>
+          ) : integrations.length > 0 ? (
+            <div className="channel-grid">
+              {integrations.map((channel) => (
+                <label key={channel.id} className="channel-option">
+                  <input type="checkbox" name="channels" value={`${channel.id}:${channel.identifier}`} defaultChecked />
+                  <div className="channel-box">
+                    <div className="channel-icon">
+                      {channel.picture ? (
+                        <img 
+                          src={channel.picture} 
+                          alt={channel.name} 
+                          style={{ width: 24, height: 24, borderRadius: '50%' }} 
+                        />
+                      ) : getIcon(channel.identifier)}
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column' }}>
+                      <span style={{ fontSize: '0.875rem', fontWeight: 600 }}>{channel.name}</span>
+                      <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{channel.identifier}</span>
+                    </div>
+                  </div>
+                </label>
+              ))}
+            </div>
+          ) : (
+            <div style={{ 
+              padding: '1rem', 
+              borderRadius: '12px', 
+              border: '1px dashed var(--border)',
+              color: 'var(--text-muted)',
+              fontSize: '0.875rem',
+              textAlign: 'center'
+            }}>
+              No channels connected in Postiz.
+            </div>
+          )}
         </div>
 
-        <button type="submit" className="btn btn-primary" disabled={loading}>
+        <button type="submit" className="btn btn-primary" disabled={loading || integrations.length === 0}>
           {loading ? (
             <>
               <Loader2 className="animate-spin" />

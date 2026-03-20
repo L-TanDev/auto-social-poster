@@ -8,7 +8,8 @@ import {
   Linkedin, 
   Instagram,
   CalendarDays,
-  FileText
+  FileText,
+  Zap
 } from 'lucide-react';
 
 type Post = {
@@ -27,6 +28,7 @@ const CHANNEL_ICONS: Record<string, React.ReactNode> = {
   x: <Twitter size={14} />,
   linkedin: <Linkedin size={14} />,
   instagram: <Instagram size={14} />,
+  zernio: <Zap size={14} color="#a855f7" fill="#a855f7" />,
 };
 
 const FRIENDLY_NAMES: Record<string, string> = {
@@ -35,6 +37,7 @@ const FRIENDLY_NAMES: Record<string, string> = {
   x: 'X / Twitter',
   linkedin: 'LinkedIn',
   instagram: 'Instagram',
+  zernio: 'Zernio.com',
 };
 
 const STATUS_CONFIG = {
@@ -119,13 +122,14 @@ export default async function PostList() {
               {post.social_channels && post.social_channels.length > 0 && (
                 <div className="channel-tags">
                   {post.social_channels.map((ch) => {
-                    // Handle the new id:identifier format
                     const parts = ch.split(':');
-                    const identifier = parts.length > 1 ? parts[1] : parts[0];
+                    const isZernio = parts[0] === 'zernio';
+                    const identifier = isZernio ? 'zernio' : (parts.length > 1 ? parts[1] : parts[0]);
+                    
                     return (
-                      <span key={ch} className="channel-tag">
+                      <span key={ch} className="channel-tag" style={isZernio ? { border: '1px solid rgba(168, 85, 247, 0.2)', background: 'rgba(168, 85, 247, 0.05)' } : {}}>
                         {CHANNEL_ICONS[identifier] ?? null}
-                        {FRIENDLY_NAMES[identifier] || identifier}
+                        {isZernio ? `Zernio: ${parts[1]}` : (FRIENDLY_NAMES[identifier] || identifier)}
                       </span>
                     );
                   })}

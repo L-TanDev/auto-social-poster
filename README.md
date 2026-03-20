@@ -1,17 +1,18 @@
 # 🚀 Auto Social Poster
 
-> **Soạn một lần — Đăng mọi nơi.** Ứng dụng web tự động phân phối nội dung lên nhiều kênh mạng xã hội đồng thời thông qua [Postiz](https://postiz.com) và lưu lịch sử vào [Supabase](https://supabase.com).
+> **Soạn một lần — Đăng mọi nơi.** Ứng dụng web tự động phân phối nội dung lên nhiều kênh mạng xã hội đồng thời thông qua [Postiz](https://postiz.com) và [Zernio](https://zernio.com), lưu lịch sử vào [Supabase](https://supabase.com).
 
 ---
 
 ## ✨ Tính năng
 
 - 📝 Soạn bài với tiêu đề nội bộ và nội dung
-- 🖼️ Đính kèm ảnh (hỗ trợ upload lên Postiz)
-- 📡 Chọn nhiều kênh mạng xã hội cùng lúc (Facebook, Instagram, X/Twitter, LinkedIn...)
+- 🖼️ Đính kèm ảnh/video (hỗ trợ upload trực tiếp lên cloud)
+- 📡 Chọn nhiều kênh mạng xã hội cùng lúc (Facebook, Instagram, X/Twitter, LinkedIn, TikTok...)
 - 💾 Lưu lịch sử toàn bộ bài đăng vào Supabase
-- 🔁 Hiển thị trạng thái bài: `Published`, `Draft`, `Failed`
-- ⚡ UI realtime với skeleton loader và animation mượt mà
+- 🔁 Hiển thị trạng thái bài: `Published`, `Scheduled`, `Failed`
+- ⚡ UI realtime với polling tự động mỗi 10 giây
+- 🔗 Kết nối tài khoản mạng xã hội ngay trên web — không cần vào dashboard bên thứ ba
 
 ---
 
@@ -20,19 +21,20 @@
 ```
 ┌─────────────────────────────────────────────┐
 │              TRÌNH DUYỆT (Browser)           │
-│  PostForm.tsx (Client Component)             │
+│  PostForm / ZernioForm (Client Components)   │
 └─────────────────┬───────────────────────────┘
                   │ Server Actions
 ┌─────────────────▼───────────────────────────┐
 │              SERVER (Next.js)                │
-│  post-actions.ts / integration-actions.ts    │
-│  PostList.tsx (Server Component)             │
-└──────┬──────────────────────┬───────────────┘
-       │                      │
-┌──────▼──────┐     ┌─────────▼──────┐
-│  Supabase   │     │   Postiz API   │
-│  (Database) │     │ (Social Media) │
-└─────────────┘     └────────────────┘
+│  post-actions.ts / zernio-actions.ts         │
+│  PostList / ZernioPostList (Server/Client)   │
+└──────┬──────────────┬───────────────────────┘
+       │              │              │
+┌──────▼──────┐ ┌─────▼──────┐ ┌───▼──────────┐
+│  Supabase   │ │ Postiz API │ │  Zernio API  │
+│  (Database) │ │ (Posting)  │ │  (Posting +  │
+│             │ │            │ │   OAuth)     │
+└─────────────┘ └────────────┘ └──────────────┘
 ```
 
 ---
@@ -43,20 +45,29 @@
 auto-social-poster/
 ├── app/
 │   ├── actions/
-│   │   ├── post-actions.ts        # Server Action: tạo & đăng bài
-│   │   └── integration-actions.ts # Server Action: lấy danh sách kênh
+│   │   ├── post-actions.ts          # Server Action: tạo & đăng bài qua Postiz
+│   │   ├── integration-actions.ts   # Server Action: lấy danh sách kênh Postiz
+│   │   └── zernio-actions.ts        # Server Action: mọi tính năng Zernio
 │   ├── components/
-│   │   ├── PostForm.tsx           # Form soạn bài (Client Component)
-│   │   └── PostList.tsx           # Danh sách bài đã đăng (Server Component)
-│   ├── globals.css                # Design system & toàn bộ CSS
-│   ├── layout.tsx                 # Root layout + metadata SEO
-│   └── page.tsx                   # Trang chính
+│   │   ├── PostForm.tsx             # Form soạn bài Postiz (Client Component)
+│   │   ├── PostList.tsx             # Danh sách bài Postiz (Server Component)
+│   │   ├── ZernioForm.tsx           # Form soạn bài Zernio + upload media
+│   │   ├── ZernioAccountList.tsx    # Danh sách tài khoản Zernio
+│   │   ├── ZernioPostList.tsx       # Lịch sử bài đăng Zernio (real-time)
+│   │   └── ZernioConnect.tsx        # Kết nối tài khoản mạng xã hội qua OAuth
+│   ├── zernio/
+│   │   └── page.tsx                 # Trang Zernio Platform
+│   ├── globals.css                  # Design system & toàn bộ CSS
+│   ├── layout.tsx                   # Root layout + metadata SEO
+│   └── page.tsx                     # Trang chính (Postiz)
 ├── lib/
-│   ├── postiz.ts                  # PostizService class (gọi Postiz API)
-│   └── supabase.ts                # Khởi tạo Supabase client
-├── supabase-schema.sql            # SQL tạo bảng database
-├── next.config.ts                 # Cấu hình Next.js (upload limit 10MB)
-└── .env.local                     # Biến môi trường (xem bên dưới)
+│   ├── postiz.ts                    # PostizService class (gọi Postiz API)
+│   ├── zernio.ts                    # ZernioService class (gọi Zernio API)
+│   └── supabase.ts                  # Khởi tạo Supabase client
+├── supabase-schema.sql              # SQL tạo bảng database
+├── POSTIZ_NOTES.md                  # Ghi chú tích hợp Postiz API
+├── ZERNIO_NOTES.md                  # Ghi chú tích hợp Zernio API
+└── .env.local                       # Biến môi trường (xem bên dưới)
 ```
 
 ---
@@ -86,35 +97,32 @@ cp .env.example .env.local
 POSTIZ_API_KEY=your_postiz_api_key_here
 POSTIZ_BASE_URL=https://api.postiz.com/public/v1
 
+# Zernio API
+ZERNIO_API_KEY=your_zernio_api_key_here
+ZERNIO_BASE_URL=https://zernio.com/api/v1
+
 # Supabase
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key
 SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
 ```
 
-> ⚠️ **Bảo mật:** `SUPABASE_SERVICE_ROLE_KEY` không có prefix `NEXT_PUBLIC_` nên chỉ tồn tại trên server, **không bao giờ bị lộ ra browser**.
+> ⚠️ **Bảo mật:** `SUPABASE_SERVICE_ROLE_KEY`, `POSTIZ_API_KEY`, `ZERNIO_API_KEY` không có prefix `NEXT_PUBLIC_` nên chỉ tồn tại trên server, **không bao giờ bị lộ ra browser**.
 
 ### 3. Tạo bảng database trên Supabase
 
 Chạy file SQL trong Supabase SQL Editor:
-
-```bash
-# Copy nội dung file này và chạy trong Supabase Dashboard > SQL Editor
-supabase-schema.sql
-```
-
-**Schema bảng `posts`:**
 
 ```sql
 CREATE TYPE post_status AS ENUM ('draft', 'published', 'failed');
 
 CREATE TABLE posts (
   id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
-  title           TEXT        NOT NULL,           -- Tiêu đề nội bộ
-  content         TEXT        NOT NULL,           -- Nội dung bài đăng
-  status          post_status DEFAULT 'draft',    -- Trạng thái
-  social_channels JSONB       DEFAULT '[]',       -- Kênh đã đăng (format: "id:identifier")
-  postiz_id       TEXT,                           -- ID trả về từ Postiz
+  title           TEXT        NOT NULL,
+  content         TEXT        NOT NULL,
+  status          post_status DEFAULT 'draft',
+  social_channels JSONB       DEFAULT '[]',
+  postiz_id       TEXT,                        -- Tái sử dụng cho Zernio ID
   created_at      TIMESTAMPTZ DEFAULT NOW()
 );
 ```
@@ -129,158 +137,88 @@ Mở [http://localhost:3000](http://localhost:3000) để xem kết quả.
 
 ---
 
+## 🌐 Zernio Platform
+
+Trang `/zernio` cung cấp một bộ tính năng đầy đủ:
+
+### 🔗 Connection Center
+Kết nối tài khoản mạng xã hội **trực tiếp từ web của bạn** mà không cần vào dashboard Zernio:
+1. Chọn profile (thương hiệu)
+2. Nhấn vào nền tảng muốn kết nối (Facebook, Instagram, X, LinkedIn, TikTok, YouTube...)
+3. Hoàn tất OAuth — được redirect thẳng về trang web
+
+### 📝 Tạo bài đăng
+- Soạn nội dung và chọn tài khoản đích
+- Upload ảnh/video trực tiếp lên Zernio Cloud (Presigned URL, tối đa 5GB)
+- Lên lịch hoặc đăng ngay lập tức (`publishNow: true`)
+
+### 📊 Lịch sử bài đăng (Real-time)
+- Hiển thị trạng thái từng bài (Published, Scheduled, Failed, Partial...)
+- Tự động refresh mỗi **10 giây**
+- Link trực tiếp đến bài đăng trên từng nền tảng
+
+---
+
 ## 🔄 Luồng dữ liệu
 
-### Khi trang load:
+### Đăng bài qua Zernio:
 ```
-PostForm (client) mount
-  └── useEffect → getIntegrationsAction()
-        └── Postiz API /integrations
-              └── Hiển thị danh sách kênh đã kết nối
-```
-
-### Khi user submit bài:
-```
-User nhấn "Create & Publish"
-  └── handleSubmit() → createPostAction(FormData)
-        ├── [Bước 1] INSERT bài vào Supabase (status: 'published' hoặc 'draft')
-        ├── [Bước 2 - nếu publishToSocials=true]
-        │     ├── Upload ảnh → Postiz /upload (nếu có file)
-        │     ├── Xây dựng payload cho từng kênh được chọn
-        │     ├── POST → Postiz /posts
-        │     └── UPDATE postiz_id vào Supabase
-        └── revalidatePath('/') → PostList tự động reload
+User điền form & chọn tài khoản
+  └── handleSubmit()
+        ├── [Tùy chọn] Upload media → Presigned URL → PUT file lên cloud
+        ├── createZernioPostAction(formData)
+        │     ├── INSERT bài vào Supabase (status: 'published')
+        │     ├── Xây payload { content, platforms[], publishNow, mediaItems[] }
+        │     └── POST → Zernio /v1/posts
+        └── revalidatePath('/zernio') → UI refresh
 ```
 
-### Khi Postiz thất bại:
+### Kết nối tài khoản mới:
 ```
-Postiz API lỗi
-  └── UPDATE status = 'failed' trong Supabase
-        └── Trả lỗi về UI với thông báo cụ thể
+User nhấn nút kết nối (Facebook/Instagram/...)
+  └── getZernioConnectUrlAction(platform, profileId, redirectUrl)
+        └── GET /v1/connect/{platform}?profileId=&redirect_url=
+              └── Zernio trả về authUrl
+                    └── window.location.href = authUrl
+                          └── User xác thực OAuth
+                                └── Redirect về trang web với tài khoản đã kết nối
 ```
 
 ---
 
-## 📦 Giải thích chi tiết các file
+## 📦 API Services
 
-### `lib/postiz.ts` — Giao tiếp Postiz API
-
-Class `PostizService` cung cấp 3 phương thức:
+### `lib/zernio.ts` — ZernioService
 
 | Phương thức | Endpoint | Mục đích |
 |---|---|---|
-| `getIntegrations()` | `GET /integrations` | Lấy danh sách kênh mạng xã hội đã kết nối |
-| `createPost(data)` | `POST /posts` | Tạo và đăng bài lên các kênh |
-| `uploadMedia(file)` | `POST /upload` | Upload ảnh trước khi đăng |
+| `getAccounts()` | `GET /v1/accounts` | Danh sách tài khoản đã kết nối |
+| `createPost(data)` | `POST /v1/posts` | Tạo và đăng bài |
+| `getPresignedUrl(filename, type)` | `POST /v1/media/presign` | Lấy URL upload media |
+| `getPosts(params)` | `GET /v1/posts` | Lịch sử bài đăng |
+| `getProfiles()` | `GET /v1/profiles` | Danh sách profiles |
+| `getConnectUrl(platform, profileId, redirect)` | `GET /v1/connect/{platform}` | OAuth URL kết nối tài khoản |
 
-**Cấu trúc payload gửi lên Postiz:**
-```ts
-{
-  type: 'now',            // Đăng ngay lập tức
-  shortLink: false,
-  date: new Date().toISOString(),
-  tags: [],
-  posts: [
-    {
-      integration: { id: "channel_id" }, // ID kênh
-      value: [{ content: "...", image: [] }],
-      settings: {
-        __type: "instagram",
-        post_type: "post"  // Instagram bắt buộc phải có
-      }
-    }
-  ]
-}
-```
+### `lib/postiz.ts` — PostizService
 
-> **Lưu ý:** Header xác thực Postiz là `Authorization: <API_KEY>` (không dùng prefix `Bearer`).
-
----
-
-### `lib/supabase.ts` — Kết nối Database
-
-```ts
-// Client thông thường — cần tuân theo Row Level Security rules
-export const supabase = createClient(url, anonKey);
-
-// Client admin — bypass RLS, chỉ dùng ở server
-export const supabaseAdmin = createClient(url, serviceRoleKey);
-```
-
-> Hiện tại toàn bộ thao tác DB dùng `supabaseAdmin` vì RLS policy chưa được kích hoạt trong schema. Khi deploy production, nên cấu hình RLS policy phù hợp.
-
----
-
-### `app/actions/post-actions.ts` — Server Action chính
-
-Được đánh dấu `'use server'` — chạy hoàn toàn trên server, không expose code ra browser.
-
-**Xử lý channel values:**
-- Form gửi lên format: `"abc123:instagram"` (id:identifier)
-- Server parse thành: `{ id: "abc123", identifier: "instagram" }`
-- `"twitter"` được map sang `"x"` cho đúng với Postiz API
-
----
-
-### `app/components/PostForm.tsx` — Form soạn bài
-
-**Client Component** (`'use client'`) — quản lý các state:
-
-| State | Kiểu | Mục đích |
+| Phương thức | Endpoint | Mục đích |
 |---|---|---|
-| `loading` | `boolean` | Spinner khi đang submit |
-| `loadingIntegrations` | `boolean` | Spinner khi đang tải kênh |
-| `integrations` | `Integration[]` | Danh sách kênh từ Postiz |
-| `result` | `{success, message}` | Thông báo kết quả |
-| `imagePreview` | `string \| null` | Preview ảnh đã chọn |
-
-**Kỹ thuật CSS Custom Checkbox:** Input thực ẩn bằng `opacity: 0`, CSS selector `:checked + .channel-box` tạo hiệu ứng visual khi tick kênh.
+| `getIntegrations()` | `GET /integrations` | Danh sách kênh đã kết nối |
+| `createPost(data)` | `POST /posts` | Tạo và đăng bài |
+| `uploadMedia(file)` | `POST /upload` | Upload ảnh |
 
 ---
 
-### `app/components/PostList.tsx` — Danh sách bài
-
-**Server Component** — `async function` fetch thẳng từ Supabase, không cần API endpoint trung gian.
-
-**Mapping hiển thị channel:**
-```ts
-// Xử lý cả format cũ "instagram" và mới "id:instagram"
-const identifier = ch.includes(':') ? ch.split(':')[1] : ch;
-CHANNEL_ICONS[identifier]     // Icon lucide-react
-FRIENDLY_NAMES[identifier]    // Tên thân thiện: "X / Twitter"
-```
-
----
-
-### `app/page.tsx` — Trang chính
-
-Dùng `<Suspense>` của React để hiển thị skeleton loader trong khi `PostList` đang fetch data:
-
-```tsx
-<Suspense fallback={<PostListSkeleton />}>
-  <PostList />  {/* async Server Component */}
-</Suspense>
-```
-
----
-
-## 🎨 Design System (`globals.css`)
+## 🎨 Design System
 
 | CSS Variable | Giá trị | Dùng cho |
 |---|---|---|
-| `--primary` | `#6366f1` (Indigo) | Màu chủ đạo, nút, focus |
-| `--secondary` | `#ec4899` (Pink) | Gradient nút submit |
-| `--bg-dark` | `#0f172a` | Nền tối trang |
+| `--primary` | `#6366f1` | Màu chủ đạo Postiz |
+| `--bg-dark` | `#0f172a` | Nền tối |
 | `--glass` | `rgba(30,41,59,0.7)` | Glassmorphism card |
 | `--success` | `#10b981` | Badge "Published" |
 | `--error` | `#ef4444` | Badge "Failed" |
-
-**Các kỹ thuật CSS nổi bật:**
-- **Glassmorphism:** `backdrop-filter: blur(12px)` + background bán trong suốt
-- **Gradient text:** `-webkit-background-clip: text` trên thẻ `<h1>`
-- **Skeleton loader:** Animation `pulse` (opacity dao động 1 ↔ 0.5)
-- **Line clamp:** Giới hạn preview nội dung 2 dòng với `-webkit-line-clamp: 2`
-- **Slide up animation:** Card xuất hiện với hiệu ứng `translateY(20px) → 0`
+| `#a855f7` | Purple | Màu chủ đạo Zernio |
 
 ---
 
@@ -288,12 +226,23 @@ Dùng `<Suspense>` của React để hiển thị skeleton loader trong khi `Pos
 
 | Công nghệ | Phiên bản | Vai trò |
 |---|---|---|
-| Next.js | 16.1.7 | Framework (App Router + Server Actions) |
-| React | 19.2.3 | UI Library |
+| Next.js | 15.x | Framework (App Router + Server Actions) |
+| React | 19.x | UI Library |
 | TypeScript | 5.x | Kiểu dữ liệu tĩnh |
 | Supabase JS | 2.x | SDK kết nối database |
-| Lucide React | 0.577 | Icon components |
-| Postiz API | v1 | Dịch vụ quản lý mạng xã hội |
+| Lucide React | latest | Icon components |
+| Postiz API | v1 | Đăng bài + quản lý kênh |
+| Zernio API | v1 | Đăng bài + OAuth + Media upload |
+
+---
+
+## 📚 Ghi chú & Tài liệu
+
+| File | Nội dung |
+|---|---|
+| [`POSTIZ_NOTES.md`](./POSTIZ_NOTES.md) | Lưu ý thực tế khi làm với Postiz API |
+| [`ZERNIO_NOTES.md`](./ZERNIO_NOTES.md) | Lưu ý thực tế khi làm với Zernio API |
+| `zernio-api-openapi.yaml` | OpenAPI spec đầy đủ của Zernio (tải về riêng) |
 
 ---
 

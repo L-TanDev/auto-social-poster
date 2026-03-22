@@ -19,6 +19,15 @@ export default function ZernioForm() {
   const [selectedAccounts, setSelectedAccounts] = useState<string[]>([]);
   const [mediaItems, setMediaItems] = useState<Array<{ url: string; type: string; name: string }>>([]);
   const [uploading, setUploading] = useState(false);
+  const [defaultSchedule, setDefaultSchedule] = useState('');
+
+  useEffect(() => {
+    // Generate local ISO string for datetime-local input
+    const now = new Date();
+    const offset = now.getTimezoneOffset() * 60000;
+    const localISOTime = new Date(now.getTime() - offset).toISOString().slice(0, 16);
+    setDefaultSchedule(localISOTime);
+  }, []);
 
   useEffect(() => {
     async function fetchAccounts() {
@@ -303,7 +312,8 @@ export default function ZernioForm() {
           <input 
             type="datetime-local" 
             name="scheduledAt"
-            defaultValue={new Date(new Date().getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)}
+            key={defaultSchedule}
+            defaultValue={defaultSchedule}
             style={{
               background: 'rgba(15, 23, 42, 0.5)',
               border: '1px solid rgba(168, 85, 247, 0.2)',
